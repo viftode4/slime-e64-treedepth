@@ -1,0 +1,30 @@
+name: run3
+on: workflow_dispatch
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: sound, bad: "4,8,16,32"}
+          - {name: control, bad: "4,16,32"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: run
+        env:
+          BAD: ${{ matrix.bad }}
+          LAZYC4: "1"
+        run: |
+          pip install -q python-sat
+          mkdir -p out
+          timeout 19500 python -u td_sat3.py 6 2 $BAD 300 > out/${{ matrix.name }}.txt 2>&1 || true
+          tail -n 3 out/*.txt | cut -c1-400
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out3-${{ matrix.name }}
+          path: out
