@@ -1,0 +1,36 @@
+name: run
+on: workflow_dispatch
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {t: 7, b: 3, bad: "4,8,16,32,64"}
+          - {t: 7, b: 4, bad: "4,8,16,32,64"}
+          - {t: 6, b: 5, bad: "4,8,16,32"}
+          - {t: 6, b: 6, bad: "4,8,16,32"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: run
+        env:
+          T: ${{ matrix.t }}
+          B: ${{ matrix.b }}
+          BAD: ${{ matrix.bad }}
+        run: |
+          pip install -q python-sat
+          mkdir -p out
+          for s in 1 2 3 4; do
+            SEED=$s timeout 19500 python -u td_sat2.py $T $B $BAD 300 > out/t${T}_b${B}_s$s.txt 2>&1 &
+          done
+          wait || true
+          tail -n 2 out/*.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-t${{ matrix.t }}-b${{ matrix.b }}
+          path: out

@@ -1,0 +1,92 @@
+import sys, itertools, time
+from pysat.solvers import Cadical153
+from pysat.card import CardEnc, EncType
+t=int(sys.argv[1]); b=int(sys.argv[2]); bad=[int(x) for x in sys.argv[3].split(',')]
+# nodes by heap index with branching b, levels 0..t-1
+par={0:None}; lvl={0:0}; kids={0:[]}; N=1; frontier=[0]
+for d in range(1,t):
+    nf=[]
+    for u in frontier:
+        for _ in range(b):
+            v=N;N+=1;par[v]=u;lvl[v]=d;kids[v]=[];kids[u].append(v);nf.append(v)
+    frontier=nf
+anc={v:[] for v in range(N)}
+for v in range(N):
+    u=par[v]
+    while u is not None: anc[v].append(u);u=par[u]
+nv=0
+def new():
+    global nv; nv+=1; return nv
+P=[new() for _ in range(N)]
+E={}
+for v in range(N):
+    for u in anc[v]: E[(u,v)]=new()
+def ev(a,c): return E[(a,c)] if (a,c) in E else E[(c,a)]
+nb=[[] for _ in range(N)]
+for (u,v) in E: nb[u].append(v); nb[v].append(u)
+S=Cadical153()
+S.add_clause([P[0]])
+for v in range(1,N): S.add_clause([-P[v],P[par[v]]])
+for (u,v),x in E.items(): S.add_clause([-x,P[u]]); S.add_clause([-x,P[v]])
+for v in range(N):
+    ks=kids[v]
+    for i in range(len(ks)-1): S.add_clause([-P[ks[i+1]],P[ks[i]]])
+top=nv
+for v in range(N):
+    lits=[ev(v,w) for w in nb[v]]
+    if len(lits)<3: S.add_clause([-P[v]]); continue
+    enc=CardEnc.atleast(lits=lits,bound=3,top_id=top,encoding=EncType.seqcounter)
+    top=max(top,enc.nv)
+    for c in enc.clauses: S.add_clause(c+[-P[v]])
+nv=top
+# C4 clauses
+nbset=[set(x) for x in nb]
+n4=0
+for x in range(N):
+    for y in range(x+1,N):
+        com=sorted(nbset[x]&nbset[y])
+        for w1,w2 in itertools.combinations(com,2):
+            S.add_clause([-ev(x,w1),-ev(w1,y),-ev(y,w2),-ev(w2,x)]); n4+=1
+print("N",N,"edges",len(E),"c4 clauses",n4,flush=True)
+sys.setrecursionlimit(10000)
+import random, os
+random.seed(int(os.environ.get("SEED","0")))
+K=int(sys.argv[4]) if len(sys.argv)>4 else 300
+def find_cycles(adj,L,lim=400_000):
+    cnt=[0]; out=[]; seen=set()
+    verts=sorted(adj); random.shuffle(verts)
+    for s in verts:
+        path=[s]; vis={s}
+        def dfs(p):
+            cnt[0]+=1
+            if cnt[0]>lim or len(out)>=K: return
+            for q in adj[p]:
+                if q==s and len(path)==L:
+                    key=frozenset(zip(path,path[1:]+[s])) if False else frozenset(path)
+                    k2=tuple(sorted(path))
+                    if k2 not in seen: seen.add(k2); out.append(list(path))
+                elif q not in vis and len(path)<L and q not in done:
+                    vis.add(q);path.append(q)
+                    dfs(q)
+                    path.pop();vis.discard(q)
+        done=set(v for v in verts[:verts.index(s)])
+        dfs(s)
+        if cnt[0]>lim or len(out)>=K: break
+    return out
+it=0; t0=time.time()
+while True:
+    it+=1
+    if not S.solve():
+        print("UNSAT after",it,"iters",round(time.time()-t0),"s"); break
+    m=set(l for l in S.get_model() if l>0)
+    adj={}
+    for (u,v),x in E.items():
+        if x in m: adj.setdefault(u,[]).append(v); adj.setdefault(v,[]).append(u)
+    found=False
+    for L in bad:
+        cs=find_cycles(adj,L)
+        for c in cs:
+            S.add_clause([-ev(c[i],c[(i+1)%L]) for i in range(L)]); found=True
+    if not found:
+        print("COUNTEREXAMPLE-CANDIDATE n=",len(adj)); print(sorted((min(u,v),max(u,v)) for u in adj for v in adj[u] if u<v)); break
+    if it%20==0: print("iter",it,"n",len(adj),round(time.time()-t0),"s",flush=True)
