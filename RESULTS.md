@@ -25,3 +25,8 @@ Same template, only C4 forbidden, vertex cap: cap 9 UNSAT (245 rounds); cap 10 r
 
 ## Independent check of the calibration minimum (17 Dec 19:15 UTC)
 `python3 cubic_c4free_min.py`: exhaustive backtracking finds cubic C4-free graphs on 10 and 12 vertices and none on 4, 6 or 8. This matches the order-10 minimum the SAT encoding gave at cap 10.
+
+## DRAT-checked (17 Dec 19:50 UTC, run6 = Actions run 50137152109)
+Height <= 6, sound template: the final CNF (146,059 variables, 1,611,856 clauses incl. lazy C4 clauses) is UNSAT, kissat DRAT proof, `drat-trim: s VERIFIED`. Artifacts cnf6/ (final.cnf.gz + sha256, sound.txt) and proof6/ (kissat.txt, dratcheck.txt). Solve times over three runs: 3278, 5891, 1274 s, all UNSAT.
+Recheck: download the artifacts, `zcat final.cnf.gz > f.cnf`, check sha256, run `kissat f.cnf proof.drat` then `drat-trim f.cnf proof.drat`.
+Not covered by the proof: that each lazy clause follows from the encoding (audit pending), and lemmas L1, L2 in td_lemmas.md.
