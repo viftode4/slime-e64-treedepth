@@ -22,3 +22,6 @@ Recheck: pip install python-sat; LAZYC4=1 python td_sat3.py 6 2 4,8,16,32
 
 ### Calibration (run 50116342845)
 Same template, only C4 forbidden, vertex cap: cap 9 UNSAT (245 rounds); cap 10 returns a cubic graph on 10 vertices with no C4. Matches the known minimum order 10 for a C4-free graph of minimum degree 3 (from memory of the extremal numbers, not checked with geng). Not yet done: a DRAT proof of the sound UNSAT.
+
+## Independent check of the calibration minimum (17 Dec 19:15 UTC)
+`python3 cubic_c4free_min.py`: exhaustive backtracking finds cubic C4-free graphs on 10 and 12 vertices and none on 4, 6 or 8. This matches the order-10 minimum the SAT encoding gave at cap 10.
