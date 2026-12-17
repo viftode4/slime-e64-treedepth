@@ -12,3 +12,10 @@ Question: does a graph with minimum degree 3 and no cycle of length 4, 8, 16, 32
 
 Not a proof for tree-depth 6: a minimal counterexample may need more children per node than b. Control: with C8 allowed the same encoding returns the Petersen graph.
 Made by SLIME
+
+## Sound template, height 6 (17 Dec 2026, run 50095257819)
+td_sat3.py: rooted template of height 6 where a depth-d vertex has at most 3d children and a depth-5 vertex at most 2 leaf children (6016 vertices; no free branching parameter). Forbidden cycle lengths 4, 8, 16, 32 (a cycle of length n has tree-depth 1+ceil(log2 n), so tree-depth <=6 means n <= 32).
+- sound: UNSAT after 4377 rounds, 3278 s. So no graph of tree-depth <=6 with minimum degree >=3 avoids C4, C8, C16 and C32, if the two bounds hold. The bounds are argued in td_lemmas.md (below) and are not yet independently reviewed.
+- control (C8 allowed): returns a 401-vertex graph, min degree 3, no C4.
+- height 7 (run 50032368398, b=3 and b=4, 4 seeds): no verdict after 19,500 s.
+Recheck: pip install python-sat; LAZYC4=1 python td_sat3.py 6 2 4,8,16,32
