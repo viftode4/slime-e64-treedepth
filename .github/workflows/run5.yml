@@ -1,0 +1,40 @@
+name: run5
+on: workflow_dispatch
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: solve and dump
+        env:
+          LAZYC4: "1"
+          DUMP: final.cnf
+        run: |
+          pip install -q python-sat
+          mkdir -p out
+          timeout 12000 python -u td_sat3.py 6 2 4,8,16,32 300 > out/sound.txt 2>&1 || true
+          tail -n 3 out/sound.txt | cut -c1-300
+          ls -la final.cnf; head -n 1 final.cnf
+      - name: build kissat and drat-trim
+        run: |
+          git clone -q --depth 1 https://github.com/arminbiere/kissat.git
+          (cd kissat && ./configure >/dev/null && make -j2 >/dev/null 2>&1; ls build/kissat)
+          git clone -q --depth 1 https://github.com/marijnheule/drat-trim.git
+          (cd drat-trim && make >/dev/null 2>&1; ls drat-trim)
+          kissat/build/kissat --version
+      - name: proof and check
+        run: |
+          timeout 9000 kissat/build/kissat -q final.cnf proof.drat > out/kissat.txt 2>&1 || true
+          head -n 3 out/kissat.txt; ls -la proof.drat
+          timeout 9000 drat-trim/drat-trim final.cnf proof.drat -t 9000 > out/dratcheck.txt 2>&1 || true
+          tail -n 8 out/dratcheck.txt
+          sha256sum final.cnf > out/final.cnf.sha256
+          gzip -9 -k final.cnf && mv final.cnf.gz out/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out5
+          path: out

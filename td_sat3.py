@@ -25,7 +25,12 @@ for v in range(N):
 def ev(a,c): return E[(a,c)] if (a,c) in E else E[(c,a)]
 nb=[[] for _ in range(N)]
 for (u,v) in E: nb[u].append(v); nb[v].append(u)
-S=Cadical153()
+class Rec:
+    def __init__(s): s.S=Cadical153(); s.cl=[]
+    def add_clause(s,c): s.cl.append(list(c)); s.S.add_clause(c)
+    def solve(s): return s.S.solve()
+    def get_model(s): return s.S.get_model()
+S=Rec()
 S.add_clause([P[0]])
 for v in range(1,N): S.add_clause([-P[v],P[par[v]]])
 for (u,v),x in E.items(): S.add_clause([-x,P[u]]); S.add_clause([-x,P[v]])
@@ -84,7 +89,14 @@ it=0; t0=time.time()
 while True:
     it+=1
     if not S.solve():
-        print("UNSAT after",it,"iters",round(time.time()-t0),"s"); break
+        print("UNSAT after",it,"iters",round(time.time()-t0),"s")
+        if os.environ.get('DUMP'):
+            mv=max(abs(l) for c in S.cl for l in c)
+            with open(os.environ['DUMP'],'w') as f:
+                f.write("p cnf %d %d\n"%(mv,len(S.cl)))
+                for c in S.cl: f.write(" ".join(map(str,c))+" 0\n")
+            print("dumped",len(S.cl),"clauses",flush=True)
+        break
     m=set(l for l in S.get_model() if l>0)
     adj={}
     for (u,v),x in E.items():
