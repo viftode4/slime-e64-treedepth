@@ -1,0 +1,28 @@
+name: run4
+on: workflow_dispatch
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        maxv: ["9", "10"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: run
+        env:
+          MAXV: ${{ matrix.maxv }}
+          LAZYC4: "1"
+        run: |
+          pip install -q python-sat
+          mkdir -p out
+          timeout 6000 python -u td_sat3.py 6 2 4 300 > out/maxv${{ matrix.maxv }}.txt 2>&1 || true
+          tail -n 3 out/*.txt | cut -c1-400
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out4-${{ matrix.maxv }}
+          path: out

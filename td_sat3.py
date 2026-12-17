@@ -50,6 +50,11 @@ for x in range(N if not LAZY else 0):
         com=sorted(nbset[x]&nbset[y])
         for w1,w2 in itertools.combinations(com,2):
             S.add_clause([-ev(x,w1),-ev(w1,y),-ev(y,w2),-ev(w2,x)]); n4+=1
+MAXV=os.environ.get('MAXV')
+if MAXV:
+    enc=CardEnc.atmost(lits=P,bound=int(MAXV),top_id=nv,encoding=EncType.seqcounter)
+    nv=max(nv,enc.nv)
+    for c in enc.clauses: S.add_clause(c)
 print("N",N,"edges",len(E),"c4 clauses",n4,flush=True)
 sys.setrecursionlimit(10000)
 import random
