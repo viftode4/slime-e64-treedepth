@@ -30,3 +30,6 @@ Same template, only C4 forbidden, vertex cap: cap 9 UNSAT (245 rounds); cap 10 r
 Height <= 6, sound template: the final CNF (146,059 variables, 1,611,856 clauses incl. lazy C4 clauses) is UNSAT, kissat DRAT proof, `drat-trim: s VERIFIED`. Artifacts cnf6/ (final.cnf.gz + sha256, sound.txt) and proof6/ (kissat.txt, dratcheck.txt). Solve times over three runs: 3278, 5891, 1274 s, all UNSAT.
 Recheck: download the artifacts, `zcat final.cnf.gz > f.cnf`, check sha256, run `kissat f.cnf proof.drat` then `drat-trim f.cnf proof.drat`.
 Not covered by the proof: that each lazy clause follows from the encoding (audit pending), and lemmas L1, L2 in td_lemmas.md.
+
+## Lazy-clause audit (17 Dec 20:00 UTC)
+`audit_lazy.py td_sat3.py final.cnf` (needs python-sat): the first 270,603 clauses of the run6 CNF equal the regenerated base encoding; the other 1,341,253 are each a single forbidden simple cycle of template edges, of length 4 (544,178), 8 (619,309) or 16 (177,766). 0 failures. Remaining on reasoning only: lemmas L1, L2 (td_lemmas.md) and the encoding's meaning.
