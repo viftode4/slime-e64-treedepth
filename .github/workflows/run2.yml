@@ -9,7 +9,7 @@ jobs:
       matrix:
         include:
           - {t: 6, b: 8, bad: "4,8,16,32"}
-          - {t: 6, b: 10, bad: "4,8,16,32"}
+          - {t: 6, b: 7, bad: "4,8,16,32"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,7 +22,7 @@ jobs:
         run: |
           pip install -q python-sat
           mkdir -p out
-          for s in 1 2; do
+          for s in 1; do
             SEED=$s timeout 19500 python -u td_sat2.py $T $B $BAD 300 > out/t${T}_b${B}_s$s.txt 2>&1 &
           done
           wait || true
