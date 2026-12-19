@@ -1,0 +1,71 @@
+name: run14
+on:
+  workflow_dispatch:
+    inputs:
+      prev:
+        description: 'run ids (space separated) whose learn7-* artifacts to pool'
+        default: ''
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: build kissat and drat-trim first
+        run: |
+          mkdir -p out
+          git clone -q --depth 1 https://github.com/arminbiere/kissat.git
+          (cd kissat && ./configure >/dev/null && make -j2 > ../out/kissat_build.txt 2>&1; ls -la build/kissat)
+          git clone -q --depth 1 https://github.com/marijnheule/drat-trim.git
+          (cd drat-trim && gcc -O2 -o drat-trim drat-trim.c 2>&1 | tail -5; ls -la drat-trim)
+          printf 'p cnf 2 3\n1 2 0\n-1 0\n-2 0\n' > t.cnf
+          kissat/build/kissat -q t.cnf t.drat | head -3 || true
+          drat-trim/drat-trim t.cnf t.drat | tail -3
+      - name: pool learned clauses from earlier runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p pool out
+          for r in ${{ inputs.prev }}; do gh run download $r -R ${{ github.repository }} -p 'learn7-*' -D pool/$r || true; done
+          find pool -name '*.gz' | wc -l
+      - name: solve t=7 and dump
+        env:
+          LAZYC4: "1"
+          LEARN_IN: "pool/*/*/learn.gz"
+          LEARN_OUT: out/learn.gz
+          LOADFRAC: "0.5"
+          LEX: "1"
+          DUMP: final.cnf
+          PYTHONHASHSEED: ${{ matrix.seed }}
+        run: |
+          pip install -q python-sat
+          sed -i "s/^import random$/import random; random.seed(${{ matrix.seed }})/" td_sat7.py
+          ulimit -v 5500000; timeout -k 300 8000 python -u td_sat7.py 7 3 4,8,16,32,64 300 > out/sound7.txt 2>&1 || true
+          tail -n 3 out/sound7.txt | cut -c1-300
+          ls -la final.cnf || true
+          if [ -f final.cnf ]; then head -n 1 final.cnf; sha256sum final.cnf > out/final.cnf.sha256; gzip -9 -k final.cnf && mv final.cnf.gz out/; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learn7-seed${{ matrix.seed }}
+          path: out
+      - name: proof and check
+        run: |
+          mkdir -p out2
+          [ -f final.cnf ] || exit 0
+          timeout 2400 kissat/build/kissat -q final.cnf proof.drat > out2/kissat.txt 2>&1 || true
+          head -n 3 out2/kissat.txt; ls -la proof.drat
+          timeout 2400 drat-trim/drat-trim final.cnf proof.drat -t 2400 > out2/dratcheck.txt 2>&1 || true
+          tail -n 8 out2/dratcheck.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proof8-seed${{ matrix.seed }}
+          path: out2
