@@ -40,6 +40,7 @@ jobs:
           LAZYC4: "1"
           LEARN_IN: "pool/*/*/learn.gz"
           LEARN_OUT: out/learn.gz
+          LOADFRAC: "0.5"
           DUMP: final.cnf
           PYTHONHASHSEED: ${{ matrix.seed }}
         run: |

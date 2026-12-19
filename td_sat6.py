@@ -99,11 +99,12 @@ def addcyc(c):
     if key in LSEEN: return False
     LSEEN.add(key); LEARN.append(array('H',c))
     S.S.add_clause([-ev(a,b) for a,b in es]); return True
+LOADFRAC=float(os.environ.get('LOADFRAC','1'))
 for fn in sorted(glob.glob(os.environ['LEARN_IN'])) if os.environ.get('LEARN_IN') else []:
     n0=len(LEARN)
     for line in gzip.open(fn,'rt'):
         xs=list(map(int,line.split()))
-        if xs: addcyc(xs)
+        if xs and random.random()<LOADFRAC: addcyc(xs)
     print("loaded",fn,len(LEARN)-n0,"new",flush=True)
 def dump_learn(*a):
     fn=os.environ.get('LEARN_OUT')
