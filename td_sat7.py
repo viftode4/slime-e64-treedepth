@@ -77,6 +77,18 @@ for v in range(N):
     enc=CardEnc.atleast(lits=lits,bound=need,top_id=top,encoding=EncType.seqcounter)
     top=max(top,enc.nv)
     for c in enc.clauses: S.add_clause(c+[-P[v]])
+import os
+if os.environ.get('DEG4')=='1':
+    # edge-minimal counterexample (|V|,|E| lexicographic): every edge has an endpoint of degree exactly 3
+    H=[]
+    for v in range(N):
+        h=top+1; top+=1; H.append(h)
+        lits=[ev(v,w) for w in nb[v]]
+        if len(lits)>3:
+            enc=CardEnc.atmost(lits=lits,bound=3,top_id=top,encoding=EncType.seqcounter)
+            top=max(top,enc.nv)
+            for c in enc.clauses: S.add_clause(c+[h])
+    for (u,v),x in E.items(): S.add_clause([-x,-H[u],-H[v]])
 nv=top
 import os
 LAZY=os.environ.get('LAZYC4')=='1'
@@ -131,9 +143,19 @@ def addcyc(c):
 LOADFRAC=float(os.environ.get('LOADFRAC','1'))
 for fn in sorted(glob.glob(os.environ['LEARN_IN'])) if os.environ.get('LEARN_IN') else []:
     n0=len(LEARN)
-    for line in gzip.open(fn,'rt'):
-        xs=list(map(int,line.split()))
-        if xs and random.random()<LOADFRAC: addcyc(xs)
+    held=None
+    try:
+        for line in gzip.open(fn,'rt'):
+            if held is not None and held.endswith('\n'):
+                xs=list(map(int,held.split()))
+                if xs and random.random()<LOADFRAC: addcyc(xs)
+            held=line
+        # a clean end: the last line is complete too
+        if held is not None and held.endswith('\n'):
+            xs=list(map(int,held.split()))
+            if xs and random.random()<LOADFRAC: addcyc(xs)
+    except (EOFError,OSError,ValueError) as e:
+        print("truncated/corrupt",fn,type(e).__name__,"dropped the line in flight",flush=True)
     print("loaded",fn,len(LEARN)-n0,"new",flush=True)
 def dump_learn(*a):
     fn=os.environ.get('LEARN_OUT')
