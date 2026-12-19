@@ -1,4 +1,4 @@
-name: run8
+name: run9
 on:
   workflow_dispatch:
     inputs:
@@ -9,7 +9,7 @@ on:
 jobs:
   go:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 200
     strategy:
       fail-fast: false
       matrix:
@@ -45,7 +45,7 @@ jobs:
         run: |
           pip install -q python-sat
           sed -i "s/^import random$/import random; random.seed(${{ matrix.seed }})/" td_sat5.py
-          timeout -k 300 17000 python -u td_sat5.py 7 3 4,8,16,32,64 300 > out/sound7.txt 2>&1 || true
+          ulimit -v 5500000; timeout -k 300 8000 python -u td_sat5.py 7 3 4,8,16,32,64 300 > out/sound7.txt 2>&1 || true
           tail -n 3 out/sound7.txt | cut -c1-300
           ls -la final.cnf || true
           if [ -f final.cnf ]; then head -n 1 final.cnf; sha256sum final.cnf > out/final.cnf.sha256; gzip -9 -k final.cnf && mv final.cnf.gz out/; fi
