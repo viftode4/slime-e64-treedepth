@@ -1,0 +1,33 @@
+name: gen1
+on:
+  workflow_dispatch:
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {n: 14, bad: "4,8"}
+          - {n: 18, bad: "4,8,16"}
+          - {n: 22, bad: "4,8,16"}
+          - {n: 24, bad: "4,8"}
+          - {n: 24, bad: "4,8,16"}
+          - {n: 26, bad: "4,8,16"}
+          - {n: 28, bad: "4,8,16"}
+          - {n: 30, bad: "4,8,16"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          pip install -q python-sat
+          mkdir -p out
+          timeout -k 60 20000 python -u gen_sat.py ${{ matrix.n }} ${{ matrix.bad }} 1 > out/r.txt 2>&1 || true
+          tail -c 1500 out/r.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gen-n${{ matrix.n }}-${{ matrix.bad }}
+          path: out
