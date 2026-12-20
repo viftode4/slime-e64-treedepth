@@ -1,0 +1,48 @@
+name: sms7
+on:
+  workflow_dispatch:
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 140
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {n: 26, bad: "8,16", cutoff: 60}
+          - {n: 26, bad: "8,16", cutoff: 100}
+          - {n: 24, bad: "8", cutoff: 60}
+    steps:
+      - uses: actions/checkout@v4
+      - name: build SMS with glasgow
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq cmake g++ python3-venv libboost-all-dev >/dev/null
+          git clone -q --depth 1 https://github.com/markirch/sat-modulo-symmetries sms
+          cd sms && ./build-and-install.sh --venv --glasgow > ../build.txt 2>&1 || tail -30 ../build.txt
+      - name: cubes
+        run: |
+          mkdir -p out
+          python3 - <<'PY'
+          L=[int(x) for x in "${{ matrix.bad }}".split(",")]
+          with open('forb.txt','w') as f:
+              for l in L: f.write(str(l)+' '+' '.join(f'{i} {(i+1)%l}' for i in range(l))+'\n')
+          PY
+          source sms/.venv/bin/activate
+          ( time timeout 3000 python sms_cube.py ${{ matrix.n }} 1 ${{ matrix.cutoff }} f.cnf ) > out/gen.txt 2>&1 || true
+          grep -c '^a ' out/gen.txt || true
+          grep '^a ' out/gen.txt | head -3 | cut -c1-200
+          tail -n 12 out/gen.txt | cut -c1-200
+          grep '^a ' out/gen.txt > out/cubes.txt || true
+          wc -l out/cubes.txt
+      - name: solve first cubes and ranges
+        run: |
+          source sms/.venv/bin/activate
+          N=$(wc -l < out/cubes.txt)
+          echo cubes $N
+          ( time timeout 7000 sms/.venv/bin/smsg --vertices ${{ matrix.n }} --all-graphs --hide-graphs --forbidden-subgraph-file forb.txt --dimacs f.cnf --cube-file out/cubes.txt --cubes-range 1 $N ) > out/solve1.txt 2>&1 || true
+          tail -n 10 out/solve1.txt | cut -c1-200
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sms7-n${{ matrix.n }}-c${{ matrix.cutoff }}
+          path: out
