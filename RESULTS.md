@@ -33,3 +33,7 @@ Not covered by the proof: that each lazy clause follows from the encoding (audit
 
 ## Lazy-clause audit (17 Dec 20:00 UTC)
 `audit_lazy.py td_sat3.py final.cnf` (needs python-sat): the first 270,603 clauses of the run6 CNF equal the regenerated base encoding; the other 1,341,253 are each a single forbidden simple cycle of template edges, of length 4 (544,178), 8 (619,309) or 16 (177,766). 0 failures. Remaining on reasoning only: lemmas L1, L2 (td_lemmas.md) and the encoding's meaning.
+
+## Height 7 (20 Dec 2026, Actions run 50549747535, workflow run17.yml)
+td_sat7.py with LEX=1 DEG4=1, args `7 3 4,8,16,32,64`, fresh pool, 3 seeds, 8000 s each. Seed 1 UNSAT (12,100 iterations, 5,973 s), seed 2 UNSAT (12,114 iterations, 7,215 s), seed 3 no verdict. Final CNFs (199,330 variables; 3,704,251 and 3,720,295 clauses): kissat UNSAT, `drat-trim: s VERIFIED` on both. audit_lazy7.py on both: base prefix identical, every lazy clause a simple template cycle of length 4, 8, 16 or 32, 0 failures. Statement and proof outline: WRITEUP7.md. Not covered by the DRAT proof: the lemmas, LEX and DEG4 (paper arguments; a separate reader found no hole).
+Made by SLIME
