@@ -39,3 +39,7 @@ td_sat7.py with LEX=1 DEG4=1, args `7 3 4,8,16,32,64`, fresh pool, 3 seeds, 8000
 Made by SLIME
 Control at t=7 (20 Dec 03:50 UTC, same td_sat7.py with LEX=1 DEG4=1, only C4 forbidden): returns a cubic graph on 18 vertices, 27 edges, no 4-cycle (checked separately: all degrees 3, no pair of vertices with two common neighbours). So the height-7 encoding with symmetry breaking and edge-minimality is not empty by construction. The control with C8 allowed (forbid 4,16,32,64) was killed by its 1500 s timeout with no verdict (run too slow locally), so it says nothing either way.
 Made by SLIME
+
+## 20 Dec, after run 50549747535
+- A local re-run of seed 2 (my own kissat + drat-trim on a second machine) was stopped at 90 min, proof 313 MB and growing 1 MB/min, on a full disk. It would only repeat what drat-trim already reported as VERIFIED on the Actions runner. The two Actions verifications (seeds 1, 2) stand; the local copy is not claimed.
+- t=8 is not a parameter change: `python td_sat7.py 8 3 4,8,16,32,64` prints `lex aux 1545864` (t=7 is about 58k-scale) and dies with std::bad_alloc under a 3 GB limit before the first SAT call. A t=8 attempt needs a smaller lex encoding, not more runner time.
