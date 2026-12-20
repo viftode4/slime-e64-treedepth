@@ -1,0 +1,65 @@
+name: cc
+on:
+  workflow_dispatch:
+    inputs:
+      n: {description: vertices, required: true}
+      bad: {description: "forbidden cycle lengths, comma list", required: true, default: "8,16"}
+      cutoff: {description: simple-assignment-cutoff, required: true}
+      k: {description: number of parts (max 16), required: true, default: "12"}
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: build SMS with glasgow
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq cmake g++ python3-venv libboost-all-dev >/dev/null
+          git clone -q --depth 1 https://github.com/markirch/sat-modulo-symmetries sms
+          cd sms && ./build-and-install.sh --venv --glasgow > ../build.txt 2>&1 || tail -30 ../build.txt
+      - name: cubes
+        run: |
+          mkdir -p out
+          python3 - <<'PY'
+          L=[int(x) for x in "${{ inputs.bad }}".split(",")]
+          with open('forb.txt','w') as f:
+              for l in L: f.write(str(l)+' '+' '.join(f'{i} {(i+1)%l}' for i in range(l))+'\n')
+          PY
+          source sms/.venv/bin/activate
+          ( time timeout 3000 python sms_cube.py ${{ inputs.n }} 1 ${{ inputs.cutoff }} f.cnf ) > out/gen.txt 2>&1 || true
+          grep '^a ' out/gen.txt > out/cubes.txt || true
+          wc -l out/cubes.txt; tail -n 5 out/gen.txt | cut -c1-150
+          cp f.cnf forb.txt out/; sha256sum out/cubes.txt out/f.cnf
+      - uses: actions/upload-artifact@v4
+        with: {name: cc-input, path: out}
+  solve:
+    needs: gen
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: cc-input, path: in}
+      - name: build SMS with glasgow
+        if: ${{ matrix.part < fromJSON(inputs.k) }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq cmake g++ python3-venv libboost-all-dev >/dev/null
+          git clone -q --depth 1 https://github.com/markirch/sat-modulo-symmetries sms
+          cd sms && ./build-and-install.sh --venv --glasgow > ../build.txt 2>&1 || tail -30 ../build.txt
+      - name: solve part
+        if: ${{ matrix.part < fromJSON(inputs.k) }}
+        run: |
+          mkdir -p out
+          awk -v k=${{ inputs.k }} -v p=${{ matrix.part }} '(NR-1)%k==p' in/cubes.txt > out/part.txt
+          M=$(wc -l < out/part.txt); echo part cubes $M
+          ( time timeout 19000 sms/.venv/bin/smsg --vertices ${{ inputs.n }} --all-graphs --hide-graphs --forbidden-subgraph-file in/forb.txt --dimacs in/f.cnf --cube-file out/part.txt --cubes-range 1 $M ) > out/solve.txt 2>&1 || true
+          tail -n 6 out/solve.txt | cut -c1-150
+          grep -c "Number of graphs" out/solve.txt || true
+      - uses: actions/upload-artifact@v4
+        if: ${{ matrix.part < fromJSON(inputs.k) }}
+        with:
+          name: cc-n${{ inputs.n }}-part${{ matrix.part }}
+          path: out/solve.txt
