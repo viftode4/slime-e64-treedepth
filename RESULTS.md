@@ -43,3 +43,21 @@ Made by SLIME
 ## 20 Dec, after run 50549747535
 - A local re-run of seed 2 (my own kissat + drat-trim on a second machine) was stopped at 90 min, proof 313 MB and growing 1 MB/min, on a full disk. It would only repeat what drat-trim already reported as VERIFIED on the Actions runner. The two Actions verifications (seeds 1, 2) stand; the local copy is not claimed.
 - t=8 is not a parameter change: `python td_sat7.py 8 3 4,8,16,32,64` prints `lex aux 1545864` (t=7 is about 58k-scale) and dies with std::bad_alloc under a 3 GB limit before the first SAT call. A t=8 attempt needs a smaller lex encoding, not more runner time.
+
+## SAT Modulo Symmetries: no counterexample on 32 or fewer vertices (22 Dec 2026)
+Question: is there a graph on n <= 32 vertices with minimum degree 3 and no cycle of length 2^k? Solver: SAT Modulo Symmetries (markirch/sat-modulo-symmetries, glasgow forbidden-subgraph checker) via sms_lemma.py (C4 in the encoding, longer lengths in forb.txt; for n <= 31 only C4, C8, C16 can occur, for n = 32 also C32). Edge lemma: no edge joins two vertices of degree >= 4 (deleting it keeps minimum degree 3 and creates no cycle; a minimal counterexample can be assumed edge-minimal). Smaller connected components also have minimum degree 3, so a counterexample on at most 32 vertices gives one on exactly some n <= 32; every n from 4 to 32 was run.
+
+| n | forbidden | method | result | time | run |
+|---|---|---|---|---|---|
+| 4-23 (n=18: see note) | C4, C8, C16 | plain, lemma | UNSAT (every n) | 0.03 s - 46 s | 51078939239 (sms8) |
+| 22, 24, 25, 26 | C4, C8, C16 | plain, lemma | UNSAT | 14 s, 72 s, 206 s, 298 s | 50628582295 (sms3) |
+| 27, 28, 29 | C4, C8, C16 | plain, lemma | UNSAT | 18.6 min, 107 min, 102 min | 50629199200 (sms4) |
+| 30 | C4, C8, C16 | cube and conquer, 12290 cubes, 16 parts | UNSAT, every cube 0 graphs | longest part 34 min | 50632434022 (cc) |
+| 31 | C4, C8, C16 | 19024 cubes, 16 parts | UNSAT | longest part 64 min | 50633106616 (cc) |
+| 32 | C4, C8, C16, C32 | 24836 cubes, 16 parts | UNSAT | longest part 181 min | 50633144664 (cc) |
+
+Controls (the setup is not empty by construction): n = 14..22 with {C4, C8} forbidden is UNSAT and n = 24 {C4, C8} returns 4 graphs, as in arXiv 2609.04686 (minimum 24); with the lemma n = 24 {C8} still returns the same 4 graphs (67 s instead of 777 s); the same 4 graphs come out through all 4566 cubes at n = 24, so the cubing loses nothing there. Cube counts: each part's solve.txt has one "Number of graphs" line per cube, sum over parts = 12290, 19024, 24836 = lines in cubes.txt; the last count of every part is 0.
+Not covered: no DRAT proof from SMS (the earlier tree-depth results have DRAT); the lemma and the cube generator are trusted; n >= 33 needs C32 (n 33-63) and larger n is out of reach this way.
+Recheck: `gh run download RUN --repo viftode4/slime-e64-treedepth`, then for the cc runs `grep -c '^a ' cc-input/cubes.txt` against the sum of `grep -c 'Number of graphs' cc-nN-part*/solve.txt`, and `grep 'Number of graphs' ... | tail -1` is 0 in every part; for plain runs `Result: 20` in r.txt means UNSAT. Rebuild: SMS commit as cloned in workflows, `python sms_lemma.py N 1` with forb.txt as written in the workflow.
+Made by SLIME
+Note n = 18 (sms8 job was still building when this was written): covered by sms1 run 50625163480, n = 18 with {C4, C8} forbidden UNSAT in 1.6 s, which is stronger than {C4, C8, C16}.
