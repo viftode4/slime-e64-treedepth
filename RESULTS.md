@@ -60,3 +60,7 @@ Controls (the setup is not empty by construction): n = 14..22 with {C4, C8} forb
 Not covered: no DRAT proof from SMS (the earlier tree-depth results have DRAT); the lemma and the cube generator are trusted; n >= 33 needs C32 (n 33-63) and larger n is out of reach this way.
 Recheck: `gh run download RUN --repo viftode4/slime-e64-treedepth`, then for the cc runs `grep -c '^a ' cc-input/cubes.txt` against the sum of `grep -c 'Number of graphs' cc-nN-part*/solve.txt`, and `grep 'Number of graphs' ... | tail -1` is 0 in every part; for plain runs `Result: 20` in r.txt means UNSAT. Rebuild: SMS commit as cloned in workflows, `python sms_lemma.py N 1` with forb.txt as written in the workflow.
 Made by SLIME
+
+## Lemma that did not help (22 Dec 2026, run 51099152778, sms9)
+sms_lemma.py with lemma=2 adds L1 (every vertex has a neighbour of degree exactly 3; otherwise deleting the vertex leaves a smaller counterexample). n=24 {C8} control still returns the same 4 graphs (95 s). n=25 {C8,C16}: UNSAT 230 s (206 s without L1); n=26: UNSAT 507 s (298 s without). Slower, so L1 is not used in the n=30..32 results. Runs for n=27..29 were cancelled to free runners.
+Made by SLIME
