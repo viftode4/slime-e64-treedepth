@@ -64,3 +64,6 @@ Made by SLIME
 ## Lemma that did not help (22 Dec 2026, run 51099152778, sms9)
 sms_lemma.py with lemma=2 adds L1 (every vertex has a neighbour of degree exactly 3; otherwise deleting the vertex leaves a smaller counterexample). n=24 {C8} control still returns the same 4 graphs (95 s). n=25 {C8,C16}: UNSAT 230 s (206 s without L1); n=26: UNSAT 507 s (298 s without). Slower, so L1 is not used in the n=30..32 results. Runs for n=27..29 were cancelled to free runners.
 Made by SLIME
+
+## Prior art found 22 Dec 18:55 UTC (corrects the framing above)
+arXiv 2609.28594 (Ducoffe, Dumitru, 23 Sep 2026) states in its abstract: conjecture verified for all graphs of order <= 40, all bipartite graphs <= 66, all cubic graphs <= 48. So the n <= 32 SMS runs above reproduce a smaller range than the published one; they are not a new bound. Earlier text citing arXiv 2609.04686 (>= 24) was out of date. The n = 33 run (Actions 51084946439) was cancelled at 18:5x UTC with 10 of 17 jobs done: it could not pass the holder (40), and the result would only repeat theirs. Recheck of the holder: https://arxiv.org/abs/2609.28594 (abstract). Only the DRAT-verified tree-depth <= 6 / <= 7 results above are ours with a proof anyone can run.
