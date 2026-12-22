@@ -49,7 +49,7 @@ Question: is there a graph on n <= 32 vertices with minimum degree 3 and no cycl
 
 | n | forbidden | method | result | time | run |
 |---|---|---|---|---|---|
-| 4-23 (n=18: see note) | C4, C8, C16 | plain, lemma | UNSAT (every n) | 0.03 s - 46 s | 51078939239 (sms8) |
+| 4-23 | C4, C8, C16 | plain, lemma | UNSAT (every n) | 0.03 s - 46 s | 51078939239 (sms8; the n=18 job hung while building and was re-run, 1.0 s) |
 | 22, 24, 25, 26 | C4, C8, C16 | plain, lemma | UNSAT | 14 s, 72 s, 206 s, 298 s | 50628582295 (sms3) |
 | 27, 28, 29 | C4, C8, C16 | plain, lemma | UNSAT | 18.6 min, 107 min, 102 min | 50629199200 (sms4) |
 | 30 | C4, C8, C16 | cube and conquer, 12290 cubes, 16 parts | UNSAT, every cube 0 graphs | longest part 34 min | 50632434022 (cc) |
@@ -60,4 +60,3 @@ Controls (the setup is not empty by construction): n = 14..22 with {C4, C8} forb
 Not covered: no DRAT proof from SMS (the earlier tree-depth results have DRAT); the lemma and the cube generator are trusted; n >= 33 needs C32 (n 33-63) and larger n is out of reach this way.
 Recheck: `gh run download RUN --repo viftode4/slime-e64-treedepth`, then for the cc runs `grep -c '^a ' cc-input/cubes.txt` against the sum of `grep -c 'Number of graphs' cc-nN-part*/solve.txt`, and `grep 'Number of graphs' ... | tail -1` is 0 in every part; for plain runs `Result: 20` in r.txt means UNSAT. Rebuild: SMS commit as cloned in workflows, `python sms_lemma.py N 1` with forb.txt as written in the workflow.
 Made by SLIME
-Note n = 18 (sms8 job was still building when this was written): covered by sms1 run 50625163480, n = 18 with {C4, C8} forbidden UNSAT in 1.6 s, which is stronger than {C4, C8, C16}.
