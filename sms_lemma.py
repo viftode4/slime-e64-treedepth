@@ -15,4 +15,16 @@ for u in g.V:
 if lemma:
     for u, v in combinations(g.V, 2):
         g.append([-g.var_edge(u, v), -ge4[u], -ge4[v]])
+if lemma >= 2:
+    # L1: every vertex has a neighbour of degree exactly 3 (else deleting it leaves min degree >=3 on fewer vertices;
+    # sound when all smaller n are already UNSAT)
+    for u in g.V:
+        ts = []
+        for x in g.V:
+            if x == u: continue
+            t = g.id()
+            g.append([-t, g.var_edge(u, x)])
+            g.append([-t, -ge4[x]])
+            ts.append(t)
+        g.append(ts)
 g.solve(allGraphs=True, hideGraphs=True, args_SMS="--forbidden-subgraph-file forb.txt")
